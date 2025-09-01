@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Analytics Dashboard — Demo</title>
+   <!-- Favicon -->
+  <link rel="icon" type="image/png" href="dashboard.png">
+  <meta name="description" content="Interactive SaaS-style analytics dashboard built with pure HTML CSS and vanilla JavaScript." />
+  <style>
+    /* ============================
+       Variables & Theme Defaults
+       ============================ */
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(255,255,255,0.03);
+      --muted: rgba(255,255,255,0.6);
+      --glass: rgba(255,255,255,0.04);
+      --accent: #6c7cff; /* indigo primary */
+      --accent-2: #2dd4bf; /* teal secondary */
+      --success: #22c55e;
+      --danger: #fb7185;
+      --card-radius: 14px;
+      --glass-border: 1px;
+      --shadow-sm: 0 6px 18px rgba(2,6,23,0.6);
+      --trans: 300ms cubic-bezier(.2,.9,.2,1);
+      --text: #e6eef8;
+      --glass-blur: 8px;
+      --fw-normal: 500;
+      --fw-strong: 700;
+      --max-width: 1200px;
+    }
+
+    /* Light theme */
+    [data-theme="light"] {
+      --bg: #f6f8fb;
+      --panel: rgba(12,18,29,0.04);
+      --muted: rgba(12,18,29,0.6);
+      --glass: rgba(12,18,29,0.03);
+      --accent: #3b4cff;
+      --accent-2: #06b6d4;
+      --text: #0c1225;
+      --shadow-sm: 0 8px 28px rgba(12,18,29,0.06);
+    }
+
+    /* ============================
+       Basic resets
+       ============================ */
+    * { box-sizing: border-box; }
+    html,body { height:100%; }
+    body{
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(108,124,255,0.06), transparent),
+                  radial-gradient(900px 400px at 90% 90%, rgba(45,212,191,0.03), transparent),
+                  var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:20px;
+      transition: background var(--trans), color var(--trans);
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+    }
+
+    /* Container */
+    .app {
+      width:100%;
+      max-width:var(--max-width);
+      display:grid;
+      grid-template-columns: 260px 1fr;
+      gap:18px;
+      align-items:start;
+      transition:all var(--trans);
+    }
+
+    /* When sidebar collapsed on desktop */
+    .app.sidebar-collapsed {
+      grid-template-columns: 72px 1fr;
+    }
+
+    @media (max-width:900px){
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ============================
+       Navbar
+       ============================ */
+    .navbar {
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%);
+      top:20px;
+      width:calc(100% - 40px);
+      max-width:var(--max-width);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:10px 14px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      backdrop-filter: blur(var(--glass-blur));
+      box-shadow: var(--shadow-sm);
+      z-index:30;
+    }
+
+    .brand {
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    .logo {
+      width:38px;
+      height:38px;
+      border-radius:10px;
+      display:grid;
+      place-items:center;
+      font-weight:800;
+      font-size:16px;
+      color:white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 6px 18px rgba(44, 70, 180, 0.25);
+    }
+
+    .brand h1 {
+      margin:0;
+      font-size:16px;
+      letter-spacing:0.2px;
+      font-weight:700;
+    }
+
+    /* Search */
+    .search {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:8px;
+      border-radius:10px;
+      background:var(--glass);
+      border: var(--glass-border) solid rgba(255,255,255,0.03);
+      width:48%;
+      min-width:180px;
+      transition:all var(--trans);
+    }
+    .search input {
+      background:transparent;
+      border:0;
+      outline:none;
+      color:var(--text);
+      width:100%;
+      font-size:14px;
+    }
+
+    .nav-actions {
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    .icon-btn {
+      display:inline-grid;
+      place-items:center;
+      width:40px;
+      height:40px;
+      border-radius:10px;
+      background:var(--panel);
+      border:0;
+      cursor:pointer;
+      transition:transform var(--trans), box-shadow var(--trans);
+    }
+    .icon-btn:focus { outline:2px solid rgba(255,255,255,0.06); }
+    .icon-btn:hover { transform:translateY(-3px) scale(1.02); box-shadow:var(--shadow-sm); }
+
+    /* Avatar dropdown simple */
+    .avatar {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      cursor:pointer;
+      padding:6px 8px;
+      border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    }
+    .avatar img { width:36px; height:36px; border-radius:10px; }
+
+    /* Notifications dropdown */
+    .dropdown {
+      position:relative;
+    }
+    .dropdown-menu {
+      position:absolute;
+      right:0;
+      top:48px;
+      width:280px;
+      border-radius:10px;
+      padding:10px;
+      background:var(--panel);
+      backdrop-filter: blur(6px);
+      box-shadow: var(--shadow-sm);
+      display:none;
+      z-index:20;
+    }
+    .dropdown.open .dropdown-menu { display:block; }
+
+    /* ============================
+       Sidebar
+       ============================ */
+    aside.sidebar {
+      height:calc(100vh - 120px);
+      margin-top:80px;
+      padding:18px;
+      border-radius:16px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      backdrop-filter: blur(var(--glass-blur));
+      position:sticky;
+      top:80px;
+      align-self:start;
+      overflow:hidden;
+      transition:width var(--trans), padding var(--trans);
+    }
+
+    .sidebar .nav-list {
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .nav-item {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:10px;
+      border-radius:10px;
+      cursor:pointer;
+      color:var(--muted);
+      font-weight:var(--fw-normal);
+      transition:all var(--trans);
+    }
+    .nav-item:hover { transform:translateX(6px); color:var(--text); background:linear-gradient(90deg, rgba(108,124,255,0.06), transparent); }
+
+    .nav-item svg { width:20px; height:20px; flex-shrink:0; }
+
+    .sidebar.collapsed { width:72px; padding:14px; }
+    .sidebar.collapsed .label { display:none; }
+
+    @media (max-width:900px) {
+      aside.sidebar {
+        position:fixed;
+        left:12px;
+        top:90px;
+        transform:translateY(0);
+        z-index:30;
+        width:80%;
+        max-width:320px;
+        height:calc(100vh - 100px);
+        display:none;
+      }
+      aside.sidebar.mobile-open { display:block; }
+    }
+
+    /* ============================
+       Main content / grid
+       ============================ */
+    main.content {
+      margin-top:80px;
+      padding:18px;
+    }
+
+    .grid {
+      display:grid;
+      gap:16px;
+      grid-template-columns: repeat(12, 1fr);
+      align-items:start;
+    }
+
+    /* Key metric cards */
+    .card {
+      grid-column: span 3;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:14px;
+      border-radius:var(--card-radius);
+      box-shadow: 0 8px 30px rgba(2,6,23,0.45);
+      transition:transform var(--trans), box-shadow var(--trans);
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .card:hover { transform:translateY(-6px) scale(1.01); box-shadow: 0 14px 40px rgba(2,6,23,0.6); }
+
+    .metric {
+      font-size:18px;
+      font-weight:var(--fw-strong);
+    }
+    .metric-sub {
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .metric-icon {
+      width:56px;
+      height:56px;
+      border-radius:12px;
+      display:grid;
+      place-items:center;
+      font-weight:700;
+      font-size:18px;
+      background:linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: var(--glass-border) solid rgba(255,255,255,0.03);
+    }
+
+    /* Chart wrappers */
+    .chart-card {
+      grid-column: span 8;
+      padding:12px;
+      border-radius:14px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: var(--shadow-sm);
+    }
+    .small-chart {
+      grid-column: span 4;
+      padding:12px;
+      border-radius:14px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: var(--shadow-sm);
+      min-height:260px;
+    }
+
+    /* Table card */
+    .table-card {
+      grid-column: span 12;
+      padding:12px;
+      border-radius:14px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: var(--shadow-sm);
+      overflow:auto;
+    }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+      font-size:14px;
+      color:var(--text);
+    }
+    th,td {
+      text-align:left;
+      padding:10px;
+      border-bottom:1px solid rgba(255,255,255,0.03);
+    }
+    th {
+      cursor:pointer;
+      user-select:none;
+      font-weight:600;
+      color:var(--muted);
+    }
+    th.sort-asc::after { content: " ↑"; font-size:12px; color:var(--accent-2); margin-left:6px; }
+    th.sort-desc::after { content: " ↓"; font-size:12px; color:var(--danger); margin-left:6px; }
+
+    /* Pagination */
+    .pagination {
+      display:flex;
+      gap:8px;
+      justify-content:flex-end;
+      padding-top:8px;
+      align-items:center;
+    }
+    .page-btn {
+      padding:6px 10px;
+      border-radius:8px;
+      background:var(--panel);
+      cursor:pointer;
+      font-weight:600;
+    }
+    .page-btn[aria-current="true"] { outline:2px solid var(--accent); transform:scale(1.02); }
+
+    /* Notifications / todo */
+    .side-widgets {
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .todo-item {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:10px;
+      border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+      transition:transform var(--trans);
+    }
+    .todo-item:hover { transform:translateX(6px); }
+
+    /* Loading skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      background-size:200% 100%;
+      animation: shimmer 1.8s linear infinite;
+      border-radius:8px;
+    }
+    @keyframes shimmer {
+      0% { background-position:200% 0; }
+      100% { background-position:-200% 0; }
+    }
+
+    /* Tiny responsive adjustments */
+    @media (max-width:1200px){ .card{ grid-column: span 6; } .chart-card{ grid-column: span 12; } .small-chart{ grid-column: span 6; } }
+    @media (max-width:700px){ .card{ grid-column: span 12; } .small-chart{ grid-column: span 12; } .navbar .search{ display:none; } .brand h1{ display:none; } .navbar{ padding:8px; } }
+
+    /* Accessibility focus */
+    a:focus, button:focus, input:focus { outline: 3px solid rgba(108,124,255,0.12); outline-offset:2px; border-radius:8px; }
+
+    /* Minor utilities */
+    .muted { color:var(--muted); font-size:13px; }
+    .flex { display:flex; align-items:center; gap:10px;}
+    .right { margin-left:auto; }
+    .small { font-size:13px; color:var(--muted); }
+    .pill {
+      padding:6px 10px; border-radius:999px; font-weight:700; font-size:13px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: var(--glass-border) solid rgba(255,255,255,0.03);
+    }
+
+    /* Chart tooltip */
+    .chart-tooltip {
+      position:fixed;
+      pointer-events:none;
+      padding:8px 10px;
+      font-size:13px;
+      border-radius:8px;
+      background:var(--panel);
+      transform:translate(-50%,-120%);
+      display:none;
+      z-index:60;
+      box-shadow:var(--shadow-sm);
+      white-space:nowrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar" role="navigation" aria-label="Top Navigation">
+    <div class="brand" aria-hidden="false">
+      <div class="logo" aria-hidden="true">HD</div>
+      <h1>Haris Analytics</h1>
+    </div>
+
+    <div class="search" role="search" aria-label="Site search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <input type="search" id="search" placeholder="Search reports, users, transactions" aria-label="Search" />
+    </div>
+
+    <div class="nav-actions" role="group" aria-label="User Controls">
+      <button id="mobile-toggle" class="icon-btn" aria-label="Open sidebar on mobile" title="Open sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+
+      <div class="dropdown" id="notif" aria-haspopup="true">
+        <button class="icon-btn" id="notif-btn" aria-label="Notifications" aria-expanded="false" title="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="dropdown-menu" role="menu" aria-label="Notifications Dropdown">
+          <strong>Notifications</strong>
+          <div style="height:10px"></div>
+          <div class="todo-item" role="article">
+            <div>
+              <div style="font-weight:700">Server Load Optimal</div>
+              <div class="small">All systems running smoothly</div>
+            </div>
+            <div class="pill">OK</div>
+          </div>
+          <div style="height:8px"></div>
+          <div class="todo-item" role="article">
+            <div>
+              <div style="font-weight:700">New Signup</div>
+              <div class="small">User: zahra@example.com</div>
+            </div>
+            <div class="pill">New</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle light/dark">
+        <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+
+      <div class="avatar" tabindex="0" role="button" aria-haspopup="true" aria-label="Profile menu">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='100%' height='100%' fill='%236c7cff'/><text x='50%' y='55%' fill='white' font-family='Arial' font-size='30' text-anchor='middle' dominant-baseline='middle'>H</text></svg>" alt="User avatar" />
+        <div class="small">
+          <div style="font-weight:700">Haris Dev</div>
+          <div class="muted">Admin</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- App shell -->
+  <div class="app" id="appRoot" role="application" aria-label="Analytics dashboard application">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <nav class="nav-list" role="navigation" aria-label="Main">
+        <div class="nav-item" tabindex="0" role="link" aria-label="Dashboard Overview">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="label">Overview</span>
+        </div>
+        <div class="nav-item" tabindex="0" role="link" aria-label="Analytics">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3v18h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="label">Analytics</span>
+        </div>
+        <div class="nav-item" tabindex="0" role="link" aria-label="Transactions">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 10h18M7 6h10M7 14h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="label">Transactions</span>
+        </div>
+        <div class="nav-item" tabindex="0" role="link" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="label">Settings</span>
+        </div>
+
+        <div style="height:12px"></div>
+        <div class="nav-item" id="collapse-btn" tabindex="0" role="button" aria-label="Collapse sidebar">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="label">Collapse</span>
+        </div>
+      </nav>
+
+      <div style="height:12px"></div>
+
+      <div class="side-widgets" aria-hidden="false">
+        <div style="font-weight:700; margin-bottom:6px">Notifications</div>
+        <div class="todo-item" role="article">
+          <div>
+            <div style="font-weight:700">Deploy Completed</div>
+            <div class="small">v1.4.2 pushed to production</div>
+          </div>
+          <div class="small">2m ago</div>
+        </div>
+
+        <div style="height:8px"></div>
+
+        <div style="font-weight:700; margin-bottom:6px">Quick Tasks</div>
+        <div class="todo-item" role="article">
+          <div>
+            <input type="checkbox" id="task1" />
+            <label for="task1" class="small">Review dashboard metrics</label>
+          </div>
+          <div class="small">today</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="content" id="mainContent">
+      <section class="grid" aria-label="Dashboard grid">
+        <!-- Metrics row -->
+        <div class="card" role="region" aria-label="Total revenue">
+          <div class="metric-icon" style="background:linear-gradient(135deg,var(--accent),rgba(108,124,255,0.08));">
+            $$
+          </div>
+          <div>
+            <div class="metric" id="revenueVal">$0</div>
+            <div class="metric-sub">Total Revenue</div>
+            <div class="small muted" id="revenueTrend">Loading trend</div>
+          </div>
+        </div>
+
+        <div class="card" role="region" aria-label="New users">
+          <div class="metric-icon" style="background:linear-gradient(135deg,var(--accent-2),rgba(45,212,191,0.08));">U</div>
+          <div>
+            <div class="metric" id="usersVal">0</div>
+            <div class="metric-sub">New Users</div>
+            <div class="small muted" id="usersTrend">—</div>
+          </div>
+        </div>
+
+        <div class="card" role="region" aria-label="Conversions">
+          <div class="metric-icon">C</div>
+          <div>
+            <div class="metric" id="convVal">0%</div>
+            <div class="metric-sub">Conversion Rate</div>
+            <div class="small muted" id="convTrend">—</div>
+          </div>
+        </div>
+
+        <div class="card" role="region" aria-label="Active trials">
+          <div class="metric-icon">T</div>
+          <div>
+            <div class="metric" id="trialVal">0</div>
+            <div class="metric-sub">Active Trials</div>
+            <div class="small muted" id="trialTrend">—</div>
+          </div>
+        </div>
+
+        <!-- Main charts -->
+        <div class="chart-card" role="region" aria-label="Revenue over time chart">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <div style="font-weight:700">Revenue — 12 months</div>
+            <div class="muted">Interactive line chart</div>
+          </div>
+
+          <!-- Loading skeleton while chart "fetches" -->
+          <div id="line-skeleton" class="skeleton" style="height:240px;border-radius:10px"></div>
+
+          <canvas id="lineChart" width="800" height="320" style="display:none;width:100%;height:320px;border-radius:10px"></canvas>
+        </div>
+
+        <!-- Side charts -->
+        <div class="small-chart" role="region" aria-label="Category bar chart">
+          <div style="font-weight:700;margin-bottom:8px">Category Distribution</div>
+          <div id="bar-skeleton" class="skeleton" style="height:160px;border-radius:10px"></div>
+          <canvas id="barChart" width="400" height="220" style="display:none;width:100%;height:220px;border-radius:10px"></canvas>
+        </div>
+
+        <div class="small-chart" role="region" aria-label="Lead source breakdown">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="font-weight:700;margin-bottom:8px">Lead Sources</div>
+            <div class="muted small">Percent by source</div>
+          </div>
+
+          <div id="dough-skeleton" class="skeleton" style="height:160px;border-radius:10px"></div>
+          <canvas id="doughChart" width="300" height="220" style="display:none;width:100%;height:220px;border-radius:10px"></canvas>
+        </div>
+
+        <!-- Transactions table -->
+        <div class="table-card" role="region" aria-label="Recent transactions">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <div style="font-weight:700">Recent Transactions</div>
+            <div class="small muted">Showing recent user payments</div>
+          </div>
+
+          <div style="overflow:auto">
+            <table id="txTable" aria-live="polite">
+              <thead>
+                <tr>
+                  <th data-key="id" scope="col" tabindex="0">ID</th>
+                  <th data-key="user" scope="col" tabindex="0">User</th>
+                  <th data-key="date" scope="col" tabindex="0">Date</th>
+                  <th data-key="amount" scope="col" tabindex="0">Amount</th>
+                  <th data-key="status" scope="col" tabindex="0">Status</th>
+                </tr>
+              </thead>
+              <tbody id="txBody">
+                <!-- Filled by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination" role="navigation" aria-label="Table pagination" id="pagination"></div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating tooltip for charts -->
+  <div id="chartTooltip" class="chart-tooltip" role="tooltip" aria-hidden="true"></div>
+
+  <script>
+    /* ============================
+       Sample Data
+       ============================ */
+    const sampleData = {
+      months: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+      revenue: [12000, 15000, 14000, 18000, 22000, 21000, 24000, 26000, 23000, 27000, 30000, 32000],
+      categories: [
+        { name: "Templates", value: 380 },
+        { name: "Services", value: 200 },
+        { name: "Subscriptions", value: 480 },
+        { name: "Integrations", value: 120 }
+      ],
+      leads: [
+        { name: "Organic", value: 52 },
+        { name: "Ads", value: 28 },
+        { name: "Referrals", value: 12 },
+        { name: "Email", value: 8 }
+      ],
+      transactions: generateTransactions(47)
+    };
+
+    // Helper to generate fake transactions
+    function generateTransactions(n) {
+      const statuses = ["Completed", "Pending", "Failed"];
+      const users = ["Aisha", "Bilal", "Zahra", "Omar", "Ali", "Sara", "Imran", "Rania", "Hassan"];
+      const arr = [];
+      for (let i=0;i<n;i++){
+        const amount = (Math.random()*300 + 10).toFixed(2);
+        const d = new Date(Date.now() - Math.random()*90*24*60*60*1000);
+        arr.push({
+          id: "TX" + (1000 + i),
+          user: users[Math.floor(Math.random()*users.length)] + "@example.com",
+          date: d.toISOString().split('T')[0],
+          amount: Number(amount),
+          status: statuses[Math.floor(Math.random()*statuses.length)]
+        });
+      }
+      // sort recent first
+      return arr.sort((a,b)=> new Date(b.date) - new Date(a.date));
+    }
+
+    /* ============================
+       App Initialization
+       ============================ */
+    const app = document.getElementById('appRoot');
+    const sidebar = document.getElementById('sidebar');
+    const collapseBtn = document.getElementById('collapse-btn');
+    const mobileToggle = document.getElementById('mobile-toggle');
+    const notif = document.getElementById('notif');
+    const notifBtn = document.getElementById('notif-btn');
+
+    // Theme
+    const root = document.documentElement;
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const chartTooltip = document.getElementById('chartTooltip');
+
+    // chart canvases
+    const lineCanvas = document.getElementById('lineChart');
+    const barCanvas = document.getElementById('barChart');
+    const doughCanvas = document.getElementById('doughChart');
+
+    // skeletons
+    const lineSkeleton = document.getElementById('line-skeleton');
+    const barSkeleton = document.getElementById('bar-skeleton');
+    const doughSkeleton = document.getElementById('dough-skeleton');
+
+    // metric elements
+    const revenueVal = document.getElementById('revenueVal');
+    const usersVal = document.getElementById('usersVal');
+    const convVal = document.getElementById('convVal');
+    const trialVal = document.getElementById('trialVal');
+    const revenueTrend = document.getElementById('revenueTrend');
+    const usersTrend = document.getElementById('usersTrend');
+    const convTrend = document.getElementById('convTrend');
+    const trialTrend = document.getElementById('trialTrend');
+
+    // table
+    const txBody = document.getElementById('txBody');
+    const txTable = document.getElementById('txTable');
+    const paginationRoot = document.getElementById('pagination');
+
+    // small accessibility helper: trap focus on dropdown open etc.
+    document.addEventListener('click', (e)=>{
+      if (!notif.contains(e.target)) notif.classList.remove('open'), notifBtn.setAttribute('aria-expanded','false');
+    });
+
+    notifBtn.addEventListener('click', ()=>{
+      notif.classList.toggle('open');
+      const open = notif.classList.contains('open');
+      notifBtn.setAttribute('aria-expanded', String(open));
+    });
+
+    // Sidebar collapse behavior
+    collapseBtn.addEventListener('click', toggleSidebar);
+    collapseBtn.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') toggleSidebar(); });
+
+    function toggleSidebar(){
+      app.classList.toggle('sidebar-collapsed');
+      sidebar.classList.toggle('collapsed');
+      // set accessible hint
+      const collapsed = app.classList.contains('sidebar-collapsed');
+      collapseBtn.setAttribute('aria-pressed', String(collapsed));
+    }
+
+    // Mobile open handler
+    mobileToggle.addEventListener('click', ()=>{
+      sidebar.classList.toggle('mobile-open');
+    });
+
+    // Close mobile if click outside
+    window.addEventListener('resize', ()=>{
+      if (window.innerWidth > 900){
+        sidebar.classList.remove('mobile-open');
+      }
+    });
+
+    /* ============================
+       Theme toggle & Persistence
+       ============================ */
+    const storedTheme = localStorage.getItem('haris_theme');
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const defaultTheme = storedTheme || (prefersDark ? 'dark' : 'light');
+
+    setTheme(defaultTheme);
+
+    themeToggle.addEventListener('click', ()=>{
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      setTheme(next);
+      localStorage.setItem('haris_theme', next);
+    });
+
+    function setTheme(t){
+      document.documentElement.setAttribute('data-theme', t);
+      if (t === 'light'){
+        themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+      } else {
+        themeIcon.innerHTML = '<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
+      }
+    }
+
+    /* ============================
+       Chart Drawing Utilities
+       Using HTML5 canvas and pure JS
+       - responsive redraw on resize
+       - simple hit detection for tooltips
+       - minimal, performant animations
+       ============================ */
+
+    // Basic canvas helpers
+    function clearCanvas(c){
+      c.width = c.clientWidth * devicePixelRatio;
+      c.height = c.clientHeight * devicePixelRatio;
+      const ctx = c.getContext('2d');
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      ctx.clearRect(0,0,c.width, c.height);
+      return ctx;
+    }
+
+    // Line chart implementation
+    function drawLineChart(canvas, labels, data){
+      const ctx = clearCanvas(canvas);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const padding = {l:40, r:20, t:20, b:40};
+      const chartW = w - padding.l - padding.r;
+      const chartH = h - padding.t - padding.b;
+      const max = Math.max(...data) * 1.06;
+      const min = Math.min(...data) * 0.94;
+
+      // background grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i=0;i<=4;i++){
+        const y = padding.t + (chartH/4) * i;
+        ctx.moveTo(padding.l, y);
+        ctx.lineTo(padding.l + chartW, y);
+      }
+      ctx.stroke();
+
+      // compute points
+      const points = data.map((v,i)=>{
+        const x = padding.l + (chartW/(labels.length-1)) * i;
+        const y = padding.t + ((max - v)/(max - min)) * chartH;
+        return {x,y,v,label:labels[i],i};
+      });
+
+      // gradient fill under the line
+      const grad = ctx.createLinearGradient(0, padding.t, 0, padding.t + chartH);
+      grad.addColorStop(0, 'rgba(108,124,255,0.14)');
+      grad.addColorStop(1, 'rgba(108,124,255,0.02)');
+
+      ctx.beginPath();
+      points.forEach((p,i)=>{
+        if (i===0) ctx.moveTo(p.x,p.y);
+        else ctx.lineTo(p.x,p.y);
+      });
+      // line
+      ctx.strokeStyle = 'rgba(108,124,255,0.96)';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      // fill
+      ctx.lineTo(padding.l + chartW, padding.t + chartH);
+      ctx.lineTo(padding.l, padding.t + chartH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // points
+      points.forEach(p=>{
+        ctx.beginPath();
+        ctx.fillStyle = 'white';
+        ctx.globalAlpha = 0.95;
+        ctx.arc(p.x,p.y,3.6,0,Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      // x labels
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.font = '12px system-ui, Arial';
+      ctx.textAlign = 'center';
+      points.forEach((p,i)=>{
+        if (i%1===0){
+          ctx.fillText(p.label, p.x, padding.t + chartH + 18);
+        }
+      });
+
+      // Save shape for tooltip detection
+      canvas._chartPoints = points;
+    }
+
+    // Bar chart
+    function drawBarChart(canvas, data){
+      const ctx = clearCanvas(canvas);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const padding = {l:36, r:18, t:18, b:36};
+      const chartW = w - padding.l - padding.r;
+      const chartH = h - padding.t - padding.b;
+      const max = Math.max(...data.map(d=>d.value)) * 1.1;
+
+      const gap = 12;
+      const barWidth = (chartW - (gap*(data.length-1))) / data.length;
+
+      data.forEach((d,i)=>{
+        const x = padding.l + i*(barWidth + gap);
+        const barH = (d.value/max) * chartH;
+        const y = padding.t + (chartH - barH);
+
+        // bar gradient
+        const g = ctx.createLinearGradient(x,y,x,y+barH);
+        g.addColorStop(0, 'rgba(108,124,255,0.9)');
+        g.addColorStop(1, 'rgba(108,124,255,0.4)');
+
+        ctx.fillStyle = g;
+        roundRect(ctx, x, y, barWidth, barH, 6);
+        ctx.fill();
+
+        // label
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.font = '12px system-ui, Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.name, x + barWidth/2, padding.t + chartH + 18);
+
+        // attach meta for tooltip
+        if (!canvas._bars) canvas._bars = [];
+        canvas._bars[i] = {x, y, w: barWidth, h: barH, value: d.value, name: d.name};
+      });
+    }
+
+    // Doughnut chart
+    function drawDoughnut(canvas, data){
+      const ctx = clearCanvas(canvas);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const cx = w/2;
+      const cy = h/2;
+      const radius = Math.min(w,h)/4;
+      const total = data.reduce((s,v)=>s+v.value,0);
+      let angle = -Math.PI/2;
+
+      // color palette
+      const palette = [
+        'rgba(108,124,255,0.95)',
+        'rgba(45,212,191,0.95)',
+        'rgba(253,186,116,0.95)',
+        'rgba(251,113,133,0.95)'
+      ];
+
+      canvas._slices = [];
+
+      data.forEach((d,i)=>{
+        const sliceAngle = (d.value / total) * Math.PI * 2;
+        const nextAngle = angle + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(cx,cy);
+        ctx.arc(cx,cy, radius, angle, nextAngle);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+
+        // add inner hole
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath();
+        ctx.moveTo(cx,cy);
+        ctx.arc(cx,cy, radius*0.6, 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+
+        // store slice mid angle for tooltip
+        const mid = angle + sliceAngle/2;
+        canvas._slices.push({
+          start: angle,
+          end: nextAngle,
+          mid,
+          value: d.value,
+          name: d.name,
+          color: palette[i % palette.length]
+        });
+
+        angle = nextAngle;
+      });
+
+      // legend draw
+      ctx.font = '13px system-ui, Arial';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      const legendX = 16;
+      let legendY = 16;
+      data.forEach((d,i)=>{
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fillRect(legendX, legendY, 12, 12);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillText(`${d.name} ${Math.round((d.value/total)*100)}%`, legendX + 18, legendY + 11);
+        legendY += 20;
+      });
+    }
+
+    // rounding helper
+    function roundRect(ctx, x, y, w, h, r){
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    /* ============================
+       Chart interactivity: tooltips and resize handling
+       ============================ */
+    function makeResponsive(canvas, drawFn, dataArgs){
+      function redraw(){
+        if (canvas.style.display === 'none') return;
+        drawFn(canvas, ...dataArgs);
+      }
+      // initial draw
+      redraw();
+
+      // add resize observer for responsive redraw
+      const observer = new ResizeObserver(redraw);
+      observer.observe(canvas);
+
+      // hover for line chart
+      canvas.addEventListener('mousemove', (e)=>{
+        if (!canvas._chartPoints && !canvas._bars && !canvas._slices) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        // line tooltip detection
+        if (canvas._chartPoints){
+          let nearest = null;
+          let dist = Infinity;
+          canvas._chartPoints.forEach(p=>{
+            const dx = p.x - x;
+            const dy = p.y - y;
+            const d = Math.sqrt(dx*dx + dy*dy);
+            if (d < dist){ dist = d; nearest = p; }
+          });
+          if (dist < 18){
+            showTooltip(e.clientX, e.clientY, `${nearest.label} — $${nearest.v.toLocaleString()}`);
+            return;
+          }
+        }
+        // bar detection
+        if (canvas._bars){
+          for (const b of canvas._bars){
+            if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){
+              showTooltip(e.clientX, e.clientY, `${b.name} — ${b.value}`);
+              return;
+            }
+          }
+        }
+        // dough detection
+        if (canvas._slices){
+          const cx = canvas.clientWidth/2;
+          const cy = canvas.clientHeight/2;
+          const dx = x - cx;
+          const dy = y - cy;
+          const angle = Math.atan2(dy, dx);
+          const distFromCenter = Math.sqrt(dx*dx + dy*dy);
+          const r = Math.min(canvas.clientWidth, canvas.clientHeight)/4;
+          if (distFromCenter > r*0.6 && distFromCenter < r*1.05){
+            for (const s of canvas._slices){
+              if (angle >= s.start && angle <= s.end){
+                showTooltip(e.clientX, e.clientY, `${s.name} — ${s.value}%`);
+                return;
+              }
+            }
+          }
+        }
+        hideTooltip();
+      });
+
+      canvas.addEventListener('mouseleave', hideTooltip);
+    }
+
+    function showTooltip(x,y,text){
+      chartTooltip.style.left = x + 'px';
+      chartTooltip.style.top = y + 'px';
+      chartTooltip.textContent = text;
+      chartTooltip.style.display = 'block';
+      chartTooltip.setAttribute('aria-hidden','false');
+    }
+    function hideTooltip(){
+      chartTooltip.style.display = 'none';
+      chartTooltip.setAttribute('aria-hidden','true');
+    }
+
+    /* ============================
+       Table: sorting and pagination
+       ============================ */
+    let currentPage = 1;
+    const pageSize = 5;
+    let currentSort = { key: null, dir: null };
+    let txData = sampleData.transactions.slice();
+
+    function renderTable(){
+      const tbody = document.createDocumentFragment();
+
+      let data = txData.slice();
+
+      // sorting
+      if (currentSort.key){
+        data.sort((a,b)=>{
+          if (currentSort.key === 'amount') return currentSort.dir === 'asc' ? a.amount - b.amount : b.amount - a.amount;
+          if (currentSort.key === 'date') return currentSort.dir === 'asc' ? new Date(a.date) - new Date(b.date) : new Date(b.date) - new Date(a.date);
+          const av = a[currentSort.key].toString().toLowerCase();
+          const bv = b[currentSort.key].toString().toLowerCase();
+          if (av < bv) return currentSort.dir === 'asc' ? -1 : 1;
+          if (av > bv) return currentSort.dir === 'asc' ? 1 : -1;
+          return 0;
+        });
+      }
+
+      const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * pageSize;
+      const pageItems = data.slice(start, start + pageSize);
+
+      pageItems.forEach(row=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.id}</td>
+          <td>${row.user}</td>
+          <td>${row.date}</td>
+          <td>$${row.amount.toFixed(2)}</td>
+          <td>${row.status}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      txBody.innerHTML = '';
+      txBody.appendChild(tbody);
+      renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages){
+      paginationRoot.innerHTML = '';
+      const frag = document.createDocumentFragment();
+
+      const prev = document.createElement('button');
+      prev.className = 'page-btn';
+      prev.textContent = 'Prev';
+      prev.disabled = currentPage === 1;
+      prev.addEventListener('click', ()=>{ if (currentPage>1) { currentPage--; renderTable(); }});
+      frag.appendChild(prev);
+
+      for (let i=1;i<=totalPages;i++){
+        const btn = document.createElement('button');
+        btn.className = 'page-btn';
+        btn.textContent = i;
+        btn.setAttribute('aria-label', 'Page ' + i);
+        if (i === currentPage) btn.setAttribute('aria-current','true'); else btn.removeAttribute('aria-current');
+        btn.addEventListener('click', ()=>{ currentPage = i; renderTable(); });
+        frag.appendChild(btn);
+      }
+
+      const next = document.createElement('button');
+      next.className = 'page-btn';
+      next.textContent = 'Next';
+      next.disabled = currentPage === totalPages;
+      next.addEventListener('click', ()=>{ if (currentPage<totalPages){ currentPage++; renderTable(); }});
+      frag.appendChild(next);
+
+      paginationRoot.appendChild(frag);
+    }
+
+    // Attach sorting listeners
+    document.querySelectorAll('th[data-key]').forEach(th=>{
+      th.addEventListener('click', ()=>{
+        const key = th.getAttribute('data-key');
+        if (currentSort.key === key){
+          currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+          currentSort.key = key;
+          currentSort.dir = 'asc';
+        }
+        // update visuals
+        document.querySelectorAll('th').forEach(h=> h.classList.remove('sort-asc','sort-desc'));
+        th.classList.add(currentSort.dir === 'asc' ? 'sort-asc' : 'sort-desc');
+        renderTable();
+      });
+      // keyboard
+      th.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') th.click(); });
+    });
+
+    /* ============================
+       Mounting charts after fake "fetch"
+       - show skeleton for 600ms to mimic network delay
+       ============================ */
+    function mountDashboard(){
+      // compute high-level metric summaries
+      const totalRevenue = sampleData.revenue.reduce((s,v)=>s+v,0);
+      const newUsers = Math.floor(Math.random()*450 + 60);
+      const convRate = (Math.random()*8 + 2).toFixed(1);
+      const trials = Math.floor(Math.random()*120 + 10);
+
+      revenueVal.textContent = '$' + totalRevenue.toLocaleString();
+      usersVal.textContent = newUsers;
+      convVal.textContent = convRate + '%';
+      trialVal.textContent = trials;
+      revenueTrend.textContent = 'Monthly growth ' + Math.round((sampleData.revenue[sampleData.revenue.length-1] - sampleData.revenue[0]) / sampleData.revenue[0] * 100) + '%';
+      usersTrend.textContent = 'New this month';
+      convTrend.textContent = 'Stable';
+      trialTrend.textContent = 'Steady';
+
+      // Simulated fetch delay then render charts
+      setTimeout(()=>{
+        // hide skeletons
+        lineSkeleton.style.display = 'none';
+        barSkeleton.style.display = 'none';
+        doughSkeleton.style.display = 'none';
+
+        // show canvases
+        lineCanvas.style.display = 'block';
+        barCanvas.style.display = 'block';
+        doughCanvas.style.display = 'block';
+
+        // initial draw
+        drawLineChart(lineCanvas, sampleData.months, sampleData.revenue);
+        drawBarChart(barCanvas, sampleData.categories);
+        drawDoughnut(doughCanvas, sampleData.leads);
+
+        // add interactivity handling
+        makeResponsive(lineCanvas, drawLineChart, [sampleData.months, sampleData.revenue]);
+        makeResponsive(barCanvas, drawBarChart, [sampleData.categories]);
+        makeResponsive(doughCanvas, drawDoughnut, [sampleData.leads]);
+      }, 600);
+    }
+
+    /* ============================
+       Accessibility & keyboard shortcuts
+       ============================ */
+    document.addEventListener('keydown', (e)=>{
+      // press t to toggle theme for quick testing
+      if ((e.key === 't' || e.key === 'T') && (e.ctrlKey || e.metaKey)) {
+        themeToggle.click();
+      }
+      // press s to focus search
+      if (e.key === 'k' && (e.ctrlKey || e.metaKey)){
+        e.preventDefault();
+        document.getElementById('search').focus();
+      }
+    });
+
+    /* ============================
+       Init
+       ============================ */
+    renderTable();
+    mountDashboard();
+
+    // For accessibility: announce number of transactions to screen reader after load
+    setTimeout(()=> {
+      const live = document.createElement('div');
+      live.setAttribute('aria-live','polite');
+      live.style.position = 'absolute';
+      live.style.left = '-9999px';
+      live.textContent = sampleData.transactions.length + ' transactions loaded';
+      document.body.appendChild(live);
+      setTimeout(()=>live.remove(),4000);
+    }, 900);
+
+    // Friendly hint: listen for clicks on avatar for menu or profile actions
+    document.querySelector('.avatar').addEventListener('click', ()=> alert('Profile menu would open here.'));
+
+    /* ============================
+       Final polish: re-draw charts on tab visibility changes to avoid rendering glitches
+       ============================ */
+    document.addEventListener('visibilitychange', ()=>{
+      if (document.visibilityState === 'visible'){
+        if (lineCanvas.style.display === 'block') drawLineChart(lineCanvas, sampleData.months, sampleData.revenue);
+        if (barCanvas.style.display === 'block') drawBarChart(barCanvas, sampleData.categories);
+        if (doughCanvas.style.display === 'block') drawDoughnut(doughCanvas, sampleData.leads);
+      }
+    });
+
+    /* ============================
+       Error placeholder handling:
+       If a chart has no data, show friendly message
+       ============================ */
+    function checkChartData(){
+      if (!sampleData.revenue || !sampleData.revenue.length){
+        lineSkeleton.style.display = 'none';
+        lineCanvas.style.display = 'none';
+        const el = document.createElement('div');
+        el.textContent = 'No revenue data';
+        el.className = 'muted';
+        document.querySelector('.chart-card').appendChild(el);
+      }
+    }
+    checkChartData();
+
+  </script>
+</body>
+</html>
